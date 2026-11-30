@@ -11,14 +11,23 @@ import type { LiveFlight } from "@/lib/types";
  * https://openskynetwork.github.io/opensky-api/rest.html
  *
  * We call OpenSky from the server so the browser never hits its rate limit, and keep the
- * full answer in memory for a minute. The globe gets an even sample of it (so it stays
+ * full answer in memory for a while.
+ *
+ * Anonymous access has a very small daily quota, and OpenSky is stricter with cloud servers (such as
+ * Vercel), so for a public site add free OpenSky API credentials: set OPENSKY_CLIENT_ID and
+ * OPENSKY_CLIENT_SECRET (server-side only, never NEXT_PUBLIC_). Without them this still works, just
+ * with a long cache so the quota lasts. The globe gets an even sample of it (so it stays
  * readable and fast), while search looks through the whole thing.
  */
 
 export const dynamic = "force-dynamic";
 
 const OPENSKY_URL = "https://opensky-network.org/api/states/all";
-const CACHE_MS = 60_000;
+const TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
+const hasCredentials = () => !!(process.env.OPENSKY_CLIENT_ID && process.env.OPENSKY_CLIENT_SECRET);
+// A full "all aircraft" call costs 4 of OpenSky's daily credits (anonymous: about 400 a day, logged in: about
+// 4,000). Planes keep moving on screen between updates, so a longer cache costs little.
+const cacheMs = () => (hasCredentials() ? 120_000 : 900_000);
 const MAX_SAMPLE = 120;
 const MAX_SEARCH_RESULTS = 80;
 
@@ -27,9 +36,38 @@ let cache: { at: number; all: LiveFlight[]; sample: LiveFlight[] } | null = null
 // Column positions in an OpenSky "state vector" (see the docs above).
 const I = { icao24: 0, callsign: 1, country: 2, lon: 5, lat: 6, baroAlt: 7, onGround: 8, velocity: 9, track: 10, vRate: 11 };
 
+let token: { value: string; expiresAt: number } | null = null;
+
+/** Authorization header for OpenSky, or nothing (anonymous) if no credentials are set or login fails. */
+async function authHeaders(): Promise<Record<string, string>> {
+  const id = process.env.OPENSKY_CLIENT_ID;
+  const secret = process.env.OPENSKY_CLIENT_SECRET;
+  if (!id || !secret) return {};
+  if (token && Date.now() < token.expiresAt - 30_000) return { Authorization: `Bearer ${token.value}` };
+  try {
+    const res = await fetch(TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`login responded ${res.status}`);
+    const body = (await res.json()) as { access_token: string; expires_in?: number };
+    token = { value: body.access_token, expiresAt: Date.now() + (body.expires_in ?? 300) * 1000 };
+    return { Authorization: `Bearer ${token.value}` };
+  } catch (e) {
+    console.warn(`OpenSky login failed (${(e as Error).message}), trying anonymously.`);
+    return {};
+  }
+}
+
 async function fetchAll(): Promise<LiveFlight[]> {
-  const res = await fetch(OPENSKY_URL, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`OpenSky responded ${res.status}`);
+  const res = await fetch(OPENSKY_URL, { cache: "no-store", headers: await authHeaders(), signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) {
+    const why = res.status === 429 ? " (daily limit reached, add OpenSky credentials)" : res.status === 401 || res.status === 403 ? " (access refused)" : "";
+    throw new Error(`OpenSky responded ${res.status}${why}`);
+  }
   const data = (await res.json()) as { time: number; states: unknown[][] | null };
   const fetchedAt = Date.now();
 
@@ -62,7 +100,7 @@ async function fetchAll(): Promise<LiveFlight[]> {
 }
 
 async function getData() {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache;
+  if (cache && Date.now() - cache.at < cacheMs()) return cache;
   try {
     const all = await fetchAll();
     // An even spread across the world rather than just the first N.
