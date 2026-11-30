@@ -134,6 +134,10 @@ web/
   lib/data.ts                  reads markets from chain, polls live flights
 ```
 
+## License
+
+[MIT](LICENSE)
+
 ## Stack
 
 Anchor 0.31 (Rust) · Next.js · react-three-fiber / three.js · Solana wallet adapter · OpenSky Network · adsbdb

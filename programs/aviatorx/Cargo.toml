@@ -1,7 +1,8 @@
 [package]
 name = "aviatorx"
 version = "0.1.0"
-description = "Created with Anchor"
+description = "A flight prediction market on Solana: bet on whether a flight lands after its scheduled arrival"
+license = "MIT"
 edition = "2021"
 
 [lib]
