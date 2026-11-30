@@ -5,7 +5,6 @@ import { AnchorProvider, Program, type Idl } from "@coral-xyz/anchor";
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import idl from "@/lib/aviatorx.json";
-import { withoutTripKeys, type FilterKey } from "@/lib/filters";
 import type { RouteMap } from "@/lib/route";
 import type { LiveFlight, MarketRow, MarketView, PositionView } from "@/lib/types";
 
@@ -126,45 +125,6 @@ export function useLiveFlights() {
   }, []);
 
   return { flights, error, loaded };
-}
-
-/**
- * Searches ALL aircraft currently in the air (not just the ones drawn on the globe).
- * The server does the searching; we wait a moment after typing stops before asking.
- */
-export function useFlightSearch(query: string, filters: FilterKey[]) {
-  const [results, setResults] = useState<LiveFlight[]>([]);
-  const [searching, setSearching] = useState(false);
-  // Trip-length chips need a route, so only the other chips are worth asking the server about.
-  const serverFilters = withoutTripKeys(filters).join(",");
-
-  useEffect(() => {
-    const q = query.trim().length >= 2 ? query.trim() : "";
-    if (!q && !serverFilters) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-    setSearching(true);
-    let alive = true;
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/flights?q=${encodeURIComponent(q)}&f=${serverFilters}`);
-        const body = await res.json();
-        if (alive) setResults(body.flights ?? []);
-      } catch {
-        if (alive) setResults([]);
-      } finally {
-        if (alive) setSearching(false);
-      }
-    }, 350);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [query, serverFilters]);
-
-  return { results, searching };
 }
 
 /**

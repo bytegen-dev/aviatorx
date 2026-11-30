@@ -1,6 +1,6 @@
 import type { PublicKey } from "@solana/web3.js";
 
-/** A real aircraft currently in the air (from OpenSky). */
+/** A real aircraft currently in the air (from the adsb.lol / adsb.fi networks). */
 export type LiveFlight = {
   id: string; // ICAO24 transponder address
   callsign: string; // e.g. "BAW117"

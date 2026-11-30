@@ -11,7 +11,7 @@ import { isCancelled, phaseOf, type LiveFlight, type MarketView } from "@/lib/ty
 
 /**
  * The 3D globe. Everything on it is a flight:
- *  - LIVE planes: real aircraft from OpenSky, moved along their heading between updates.
+ *  - LIVE planes: real aircraft from the adsb.lol network, moved along their heading between updates.
  *  - MARKET planes: flights that have a betting market. Their position follows the
  *    schedule (parked at the origin before departure, flying the great-circle route
  *    until the scheduled arrival, then parked at the destination).

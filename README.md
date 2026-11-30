@@ -27,7 +27,7 @@ You bet SOL on **LATE** or **ON TIME**. If you're right, you split the pool with
  └─────┬──────┘                 └─────────┬──────────┘
        │ real planes                      │ place_bet / resolve / claim
        ▼                                  ▼
- /api/flights ── OpenSky Network      Anchor program (Rust)
+ /api/flights ── adsb.lol / adsb.fi      Anchor program (Rust)
  /api/route-info ── adsbdb            Market + Position accounts (PDAs)
 ```
 
@@ -52,7 +52,7 @@ It's a *parimutuel* pool: no AMM, no order book, no token accounts. Payout math 
 
 | Data | Source | Notes |
 |---|---|---|
-| Aircraft flying right now (positions, altitude, speed, heading, type) | [adsb.lol](https://adsb.lol) and [adsb.fi](https://adsb.fi) (community ADS-B networks), with [OpenSky Network](https://opensky-network.org) as a last fallback | Free, no key, no daily quota. Fetched server-side in `app/api/flights` by asking about ~16 busy areas of the world, merged, cached for a few minutes, and trimmed to ~120 airliners for the globe (search looks through all of them). OpenSky is often unreachable from cloud hosts such as Vercel and has a small quota, so it's only used if both networks fail; set `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` to give it a bigger quota. |
+| Moving planes on the globe (positions, altitude, speed, heading, type) | [adsb.lol](https://adsb.lol), with [adsb.fi](https://adsb.fi) as a backup (community ADS-B networks) | Free, no key, no daily quota, and they work from cloud hosts such as Vercel. Fetched server-side in `app/api/flights` by asking about ~16 busy areas of the world, merged, cached for a few minutes, and trimmed to ~120 airliners. Hover or click a plane for its details. |
 | Where a live flight is going | [adsbdb](https://www.adsbdb.com) | Free, no key. Looked up when you select a plane (`app/api/route-info`). It maps a callsign to its *usual* route, and airlines reuse callsigns, so the UI only shows the route if the plane is plausibly on it. |
 | Aircraft and airport photos | [Wikipedia](https://www.wikipedia.org) | Airport photos are the lead image of the airport's article. The aircraft photo is a *representative* photo of the aircraft type (from adsbdb's type lookup), not necessarily that exact plane, and is labelled that way. Every photo links back to its source. For a photo of the exact airframe, set `PLANESPOTTERS_CONTACT` (see `web/.env.example`) to enable [Planespotters](https://www.planespotters.net/photo/api), which requires your own contact URL or email. It's off by default. |
 | Flights you can bet on | [AeroDataBox](https://rapidapi.com/aedbx-aedbx/api/aerodatabox) (real schedules and arrivals), through the keeper | The keeper lists real upcoming flights and creates an on-chain market for each, with the real scheduled departure and arrival. Needs a free RapidAPI key (`AERODATABOX_API_KEY`). Without one it makes fictional "AX" demo flights instead, tagged **Demo** in the app. |
@@ -191,7 +191,7 @@ scripts/seed-markets.ts        creates the demo markets
 scripts/keeper.ts              keeps the demo alive: resolves landed flights, creates new ones
 web/
   app/page.tsx                 puts the globe, sidebar and wallet together
-  app/api/flights/             live aircraft (OpenSky) proxy + cache
+  app/api/flights/             moving planes (adsb.lol / adsb.fi) proxy + cache
   app/api/route-info/          route lookup (adsbdb) proxy + cache
   app/api/images/              aircraft and airport photos (Wikipedia, optional Planespotters)
   components/Globe.tsx         3D globe, planes, hover/click
@@ -208,4 +208,4 @@ web/
 
 ## Stack
 
-Anchor 0.31 (Rust) · Next.js · react-three-fiber / three.js · Solana wallet adapter · OpenSky Network · adsbdb
+Anchor 0.31 (Rust) · Next.js · react-three-fiber / three.js · Solana wallet adapter · adsb.lol · AeroDataBox · adsbdb

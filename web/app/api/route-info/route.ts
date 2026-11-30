@@ -6,7 +6,7 @@ import type { Place, RouteInfo } from "@/lib/route";
  * GET /api/route-info?callsigns=BAW117,AAL1433   many flights at once (max 60)
  *
  * Looks up where flights are going (origin and destination airport) using adsbdb.com,
- * a free community database, no API key. OpenSky only reports a plane's position,
+ * a free community database, no API key. The ADS-B networks only report a plane's position,
  * not its route, so we ask adsbdb. Answers are cached for 6 hours.
  */
 

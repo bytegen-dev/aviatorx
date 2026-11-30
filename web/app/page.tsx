@@ -4,10 +4,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { BN } from "@coral-xyz/anchor";
 import { LuChevronUp } from "react-icons/lu";
-import { positionPda, useFlightSearch, useLiveFlights, useMarkets, useNow, useRoutes } from "@/lib/data";
+import { positionPda, useLiveFlights, useMarkets, useNow, useRoutes } from "@/lib/data";
 import { useDock } from "@/lib/useDock";
 import { clock, feet, kmh, relative, sol } from "@/lib/format";
-import type { FilterKey } from "@/lib/filters";
 import { usableRoute } from "@/lib/route";
 import { phaseOf, preferReal, type LiveFlight, type MarketRow } from "@/lib/types";
 import WalletButton from "@/components/WalletButton";
@@ -34,11 +33,7 @@ export default function Home() {
   const now = useNow();
   const dock = useDock(); // sidebar resizing: drag the left edge (desktop) or the top edge (mobile)
   const { program, wallet, rows, error: chainError, loaded: chainLoaded, reload } = useMarkets();
-  const { flights: sample, error: liveError, loaded: liveLoaded } = useLiveFlights();
-
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<FilterKey[]>([]);
-  const search = useFlightSearch(query, filters);
+  const { flights: sample } = useLiveFlights(); // the moving planes on the globe
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pinned, setPinned] = useState<LiveFlight | null>(null); // keeps a selected plane around after the search is cleared
@@ -46,12 +41,12 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
-  // Everything we draw and list: the globe sample, plus search results, plus the selected plane.
+  // The planes we draw: the globe sample, plus the selected plane (so it doesn't vanish on a refresh).
   const flights = useMemo(() => {
     const byId = new Map<string, LiveFlight>();
-    for (const f of [...sample, ...search.results, ...(pinned ? [pinned] : [])]) if (!byId.has(f.id)) byId.set(f.id, f);
+    for (const f of [...sample, ...(pinned ? [pinned] : [])]) if (!byId.has(f.id)) byId.set(f.id, f);
     return [...byId.values()];
-  }, [sample, search.results, pinned]);
+  }, [sample, pinned]);
   const routes = useRoutes(flights);
 
   const select = useCallback(
@@ -207,20 +202,11 @@ export default function Home() {
           <FlightList
             rows={rows}
             connected={!!wallet}
-            live={flights}
-            routes={routes}
             now={now}
             selectedId={selectedId}
             onSelect={select}
-            query={query}
-            onQuery={setQuery}
-            filters={filters}
-            onFilters={setFilters}
-            searching={search.searching}
             chainLoaded={chainLoaded}
             chainError={chainError}
-            liveLoaded={liveLoaded}
-            liveError={liveError}
           />
         )}
 

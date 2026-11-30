@@ -37,9 +37,8 @@ export default function Disclaimer() {
           AviatorX is experimental and runs on Solana devnet with test SOL, which has no real value. It isn’t real betting, financial advice, or an airline service.
         </p>
         <p>
-          The flights you can bet on are demo markets with made-up schedules (their codes start with AX). The planes on the
-          globe are real, from{" "}
-          <a href="https://opensky-network.org" target="_blank" rel="noopener noreferrer">OpenSky Network</a>, but positions can lag and
+          The flights you can bet on use real schedules and arrival times (from AeroDataBox). A flight tagged Demo is fictional. If a flight is cancelled or diverted, bets are refunded. The planes on the globe are real, from{" "}
+          <a href="https://adsb.lol" target="_blank" rel="noopener noreferrer">adsb.lol</a>, but positions can lag and
           routes, from <a href="https://www.adsbdb.com" target="_blank" rel="noopener noreferrer">adsbdb</a>, are sometimes wrong.
         </p>
       </div>
