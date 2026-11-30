@@ -4,7 +4,7 @@ import { useState } from "react";
 import { airport } from "@/lib/airports";
 import { airportPhotoQuery, useImage } from "@/lib/data";
 import { clock, relative, sol } from "@/lib/format";
-import { phaseOf, resultFor, type MarketRow } from "@/lib/types";
+import { isCancelled, isDemoFlight, phaseOf, resultFor, type MarketRow } from "@/lib/types";
 import { LuChevronLeft, LuCircleX, LuLock } from "react-icons/lu";
 import Photo from "./Photo";
 
@@ -46,8 +46,9 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
   // Winners claim their share. If nobody backed the winning side, everyone is refunded instead.
   const winningPool = m.outcomeLate ? m.latePool : m.ontimePool;
   const myWinningStake = row.position ? (m.outcomeLate ? row.position.lateStake : row.position.ontimeStake) : 0;
+  const cancelled = isCancelled(m);
   const alreadyClaimed = !!row.position?.claimed;
-  const canClaim = m.resolved && !alreadyClaimed && (winningPool === 0 ? stake > 0 : myWinningStake > 0);
+  const canClaim = m.resolved && !alreadyClaimed && (winningPool === 0 || cancelled ? stake > 0 : myWinningStake > 0);
   const lostBet = resultFor(m, row.position) === "lost";
   const betAmount = Number(amount);
   const validAmount = Number.isFinite(betAmount) && betAmount > 0;
@@ -55,6 +56,8 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
   const pill =
     phase === "open"
       ? "Betting open"
+      : phase === "cancelled"
+      ? "Cancelled"
       : phase === "resolved"
       ? lostBet
         ? "You lost"
@@ -70,7 +73,10 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
       </button>
 
       <div className="row between" style={{ marginTop: 14 }}>
-        <span className="flight big">{m.flight}</span>
+        <span className="row" style={{ gap: 10 }}>
+          <span className="flight big">{m.flight}</span>
+          {isDemoFlight(m.flight) && <span className="demo-tag">Demo</span>}
+        </span>
         <span className={`pill${phase === "open" ? " pill-open" : ""}${lostBet ? " pill-lost" : ""}`}>{pill}</span>
       </div>
       <div className="routeline">
@@ -104,7 +110,7 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
             {clock(m.arrTs)} <span className="dim">· {relative(m.arrTs, now)}</span>
           </dd>
         </div>
-        {m.resolved && (
+        {m.resolved && !cancelled && (
           <div className="kv">
             <dt>Actual arrival</dt>
             <dd>{clock(m.actualArrTs)}</dd>
@@ -179,21 +185,21 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
         </div>
       )}
 
-      {phase === "resolved" && (
+      {(phase === "resolved" || phase === "cancelled") && (
         <div className="betbox">
           <div className="locked result">
             <div>
-              <b>
-                Landed {m.outcomeLate ? "LATE" : "ON TIME"}
-              </b>
+              <b>{cancelled ? "Flight cancelled" : `Landed ${m.outcomeLate ? "LATE" : "ON TIME"}`}</b>
               <div className="dim small">
-                Scheduled {clock(m.arrTs)}, actual {clock(m.actualArrTs)}. {m.outcomeLate ? "LATE" : "ON TIME"} bettors split the pool.
+                {cancelled
+                  ? "This market was cancelled (the flight did not complete as scheduled), so everyone can claim their full stake back."
+                  : `Scheduled ${clock(m.arrTs)}, actual ${clock(m.actualArrTs)}. ${m.outcomeLate ? "LATE" : "ON TIME"} bettors split the pool.`}
               </div>
             </div>
           </div>
           {canClaim && (
             <button disabled={busy} onClick={onClaim} style={{ marginTop: 12 }}>
-              {winningPool === 0 ? "Claim refund" : "Claim winnings"}
+              {winningPool === 0 || cancelled ? "Claim refund" : "Claim winnings"}
             </button>
           )}
           {alreadyClaimed && <div className="dim small" style={{ marginTop: 10 }}>You already claimed.</div>}

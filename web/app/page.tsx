@@ -9,7 +9,7 @@ import { useDock } from "@/lib/useDock";
 import { clock, feet, kmh, relative, sol } from "@/lib/format";
 import type { FilterKey } from "@/lib/filters";
 import { usableRoute } from "@/lib/route";
-import { phaseOf, type LiveFlight, type MarketRow } from "@/lib/types";
+import { phaseOf, preferReal, type LiveFlight, type MarketRow } from "@/lib/types";
 import WalletButton from "@/components/WalletButton";
 import Disclaimer from "@/components/Disclaimer";
 import FlightList from "@/components/FlightList";
@@ -62,7 +62,7 @@ export default function Home() {
     [flights]
   );
 
-  const markets = useMemo(() => rows.map((r) => r.market), [rows]);
+  const markets = useMemo(() => preferReal(rows.map((r) => r.market)), [rows]); // the globe shows real flights when there are any
   const rowById = useCallback((id: string) => rows.find((r) => `market:${r.market.key.toBase58()}` === id), [rows]);
   const liveById = useCallback((id: string) => flights.find((f) => `live:${f.id}` === id), [flights]);
 
@@ -78,7 +78,7 @@ export default function Home() {
       const phase = phaseOf(m, now);
       return {
         title: m.flight,
-        tag: phase === "open" ? "Betting open" : phase === "resolved" ? "Landed" : "Bets closed",
+        tag: phase === "open" ? "Betting open" : phase === "cancelled" ? "Cancelled" : phase === "resolved" ? "Landed" : "Bets closed",
         lines: [
           ["Route", <RouteCodes key="route" from={m.origin} to={m.destination} />],
           ["Departs", `${clock(m.depTs)} · ${relative(m.depTs, now)}`],

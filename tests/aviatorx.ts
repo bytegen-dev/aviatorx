@@ -163,4 +163,49 @@ describe("aviatorx", () => {
     const { market } = await newMarket(60);
     await expectFail(bet(market, alice, true, 0), "ZeroAmount");
   });
+
+  const cancelMarket = (market: PublicKey, signer: Keypair = authority) =>
+    program.methods
+      .cancelMarket()
+      .accounts({ market, authority: signer.publicKey } as any)
+      .signers(signer === authority ? [] : [signer])
+      .rpc();
+
+  it("cancel refunds everyone their exact stake, and only the authority can cancel", async () => {
+    const { market, arr } = await newMarket(60); // still open for betting
+    await bet(market, alice, true, 1);
+    await bet(market, bob, false, 0.5);
+
+    await expectFail(cancelMarket(market, alice), "Unauthorized");
+    await cancelMarket(market);
+
+    const m = await program.account.market.fetch(market);
+    assert.isTrue(m.resolved, "a cancelled market is stored as resolved");
+    assert.equal(m.actualArrTs.toNumber(), 0, "with no arrival time");
+
+    // nothing else can happen to a cancelled market
+    await expectFail(bet(market, alice, true, 1), "AlreadyResolved");
+    await expectFail(resolve(market, arr + 1), "AlreadyResolved");
+    await expectFail(cancelMarket(market), "AlreadyResolved");
+
+    const aliceBefore = await provider.connection.getBalance(alice.publicKey);
+    await claim(market, alice);
+    assert.equal((await provider.connection.getBalance(alice.publicKey)) - aliceBefore, 1 * LAMPORTS_PER_SOL);
+
+    const bobBefore = await provider.connection.getBalance(bob.publicKey);
+    await claim(market, bob);
+    assert.equal((await provider.connection.getBalance(bob.publicKey)) - bobBefore, 0.5 * LAMPORTS_PER_SOL);
+
+    await expectFail(claim(market, alice), "AlreadyClaimed");
+  });
+
+  it("a flight that already departed can still be cancelled and refunded", async () => {
+    const { market, arr } = await newMarket(2);
+    await bet(market, alice, false, 0.25);
+    await waitUntilAfter(arr);
+    await cancelMarket(market);
+    const before = await provider.connection.getBalance(alice.publicKey);
+    await claim(market, alice);
+    assert.equal((await provider.connection.getBalance(alice.publicKey)) - before, 0.25 * LAMPORTS_PER_SOL);
+  });
 });

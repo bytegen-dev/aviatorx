@@ -606,3 +606,9 @@ button.cm-wallet:active:not(:disabled) { transform: scale(0.99); box-shadow: non
   .cm-overlay { align-items: flex-end; padding: 0; }
   .cm { max-width: none; border-radius: 18px 18px 0 0; border-bottom: none; padding-bottom: 28px; animation: slideUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 }
+
+/* "Demo" tag on the fictional flights the keeper makes in demo mode */
+.demo-tag {
+  padding: 2px 8px; border: 1px solid #555; border-radius: 999px; color: var(--dim);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}

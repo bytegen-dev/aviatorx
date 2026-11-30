@@ -73,7 +73,10 @@ export default function LiveDetail({ flight, route, onBack }: Props) {
       )}
 
       <dl className="timeline">
-        <div className="kv"><dt>Registered in</dt><dd>{flight.country || "n/a"}</dd></div>
+        {flight.country && <div className="kv"><dt>Registered in</dt><dd>{flight.country}</dd></div>}
+        {(flight.aircraftType || flight.registration) && (
+          <div className="kv"><dt>Aircraft</dt><dd>{[flight.aircraftType, flight.registration].filter(Boolean).join(" · ")}</dd></div>
+        )}
         <div className="kv"><dt>Altitude</dt><dd>{feet(flight.altitudeM)}</dd></div>
         <div className="kv"><dt>Ground speed</dt><dd>{kmh(flight.speedMs)}</dd></div>
         <div className="kv"><dt>Heading</dt><dd>{deg(flight.track)}</dd></div>

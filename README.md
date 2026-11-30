@@ -38,6 +38,7 @@ You bet SOL on **LATE** or **ON TIME**. If you're right, you split the pool with
 | `create_market` | market authority | Opens a market for one flight: flight code, origin, destination, **scheduled departure** and **scheduled arrival**. |
 | `place_bet` | anyone | Bets SOL on LATE or ON TIME. **Rejected once the scheduled departure has passed.** |
 | `resolve` | market authority | Reports the *actual* arrival time. The program compares it with the scheduled time and decides the winner itself (late = actual > scheduled). |
+| `cancel_market` | market authority | Cancels a market that can't be settled (flight cancelled or diverted, or no reliable data). Everyone can then claim their full stake back. |
 | `claim` | bettors | Winners get `stake / winning_pool × total_pool`. If nobody backed the winning side, everyone gets their stake back. |
 
 Accounts, both PDAs:
@@ -51,18 +52,18 @@ It's a *parimutuel* pool: no AMM, no order book, no token accounts. Payout math 
 
 | Data | Source | Notes |
 |---|---|---|
-| Aircraft flying right now (positions, altitude, speed, heading) | [OpenSky Network](https://opensky-network.org) | Free. Works without a key, but anonymous access has a tiny daily quota and is often throttled for cloud servers, so **for a public site add free OpenSky API credentials** (`OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET`, see `web/.env.example`). Fetched server-side in `app/api/flights`, cached for a couple of minutes (15 when anonymous, to protect the quota), trimmed to ~120 airliners. Planes move smoothly between updates by extrapolating along their heading. |
+| Aircraft flying right now (positions, altitude, speed, heading, type) | [adsb.lol](https://adsb.lol) and [adsb.fi](https://adsb.fi) (community ADS-B networks), with [OpenSky Network](https://opensky-network.org) as a last fallback | Free, no key, no daily quota. Fetched server-side in `app/api/flights` by asking about ~16 busy areas of the world, merged, cached for a few minutes, and trimmed to ~120 airliners for the globe (search looks through all of them). OpenSky is often unreachable from cloud hosts such as Vercel and has a small quota, so it's only used if both networks fail; set `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` to give it a bigger quota. |
 | Where a live flight is going | [adsbdb](https://www.adsbdb.com) | Free, no key. Looked up when you select a plane (`app/api/route-info`). It maps a callsign to its *usual* route, and airlines reuse callsigns, so the UI only shows the route if the plane is plausibly on it. |
 | Aircraft and airport photos | [Wikipedia](https://www.wikipedia.org) | Airport photos are the lead image of the airport's article. The aircraft photo is a *representative* photo of the aircraft type (from adsbdb's type lookup), not necessarily that exact plane, and is labelled that way. Every photo links back to its source. For a photo of the exact airframe, set `PLANESPOTTERS_CONTACT` (see `web/.env.example`) to enable [Planespotters](https://www.planespotters.net/photo/api), which requires your own contact URL or email. It's off by default. |
-| Flights you can bet on | **On-chain markets** | Each market stores its own scheduled departure/arrival. |
+| Flights you can bet on | [AeroDataBox](https://rapidapi.com/aedbx-aedbx/api/aerodatabox) (real schedules and arrivals), through the keeper | The keeper lists real upcoming flights and creates an on-chain market for each, with the real scheduled departure and arrival. Needs a free RapidAPI key (`AERODATABOX_API_KEY`). Without one it makes fictional "AX" demo flights instead, tagged **Demo** in the app. |
 
-**Honest caveat:** there is no free, keyless API for airline *schedules*, so the bettable flights are **demo markets** created by `scripts/seed-markets.ts`. They use a fictional airline prefix (`AX101`, `AX202`, …) on purpose, so nobody mistakes them for real flights. Their schedules are made up. The live traffic is real; the markets are demo data. To bet on real flights you'd plug a schedule API (AviationStack, AirLabs, AeroDataBox…) into the seed script and a resolver.
+**How real flights are settled.** The keeper makes one AeroDataBox call per pass at most, because the free plan is small (400 units a month, 2 per call). One airport's departures list covers both jobs: it lists upcoming flights to create markets for, and it carries the actual arrival times of flights that have landed. A flight counts as landed once it has a runway time, and the arrival reported to the program is the revised (gate) arrival time, which is how airlines measure it. If a flight is cancelled or diverted, or there is no data 6 hours after it should have landed, the keeper cancels the market and everyone claims a full refund. The keeper is a single trusted resolver; see the limitations below.
 
 ### Known limitations (deliberate, this is experimental)
 
 - **Trusted resolver.** The market authority reports the arrival time. A production version would use an oracle (Switchboard, Pyth), a multisig, or a dispute window against flight data.
 - The authority can also bet in its own markets.
-- No fees, no cancel/refund path for flights that never land or get cancelled.
+- No fees.
 - Rounding dust from integer division stays in the market account.
 - Market flights on the globe move by *schedule*, not by real tracking.
 - **Keys.** Any keypair used while building this is a throwaway devnet key. For a real launch, generate fresh keys (never reuse one that was ever on a dev machine or in an AI-assisted session), use a hardware wallet or multisig as the program's upgrade authority, and get an audit first.
@@ -110,7 +111,7 @@ Use a Solana wallet (Phantom, Solflare…) set to **devnet** and get free devnet
 
 ### Keep the demo alive (the keeper)
 
-The demo flights depart within hours and then betting closes, so something has to create new ones and report arrivals. `scripts/keeper.ts` does both. It uses a **throwaway devnet key** that becomes the *market authority* (it creates the markets and is the only one who can resolve them):
+Flights depart and betting closes, so something has to create new markets and settle them when flights land. `scripts/keeper.ts` does both. With `AERODATABOX_API_KEY` set it uses **real flights** (see above); without one it falls back to fictional demo flights with simulated arrivals (or force that with `--demo`). It uses a **throwaway devnet key** that becomes the *market authority* (it creates the markets and is the only one who can resolve them):
 
 ```bash
 solana-keygen new --no-bip39-passphrase -o ~/.config/solana/aviatorx-keeper.json   # throwaway, devnet only
@@ -120,7 +121,8 @@ export ANCHOR_PROVIDER_URL=https://api.devnet.solana.com
 export ANCHOR_WALLET=$HOME/.config/solana/aviatorx-keeper.json
 yarn keeper            # one pass: resolve landed flights, create new ones
 yarn keeper --watch    # keep running, one pass a minute
-yarn keeper --fast     # whole lifecycle in about 4 minutes, handy for trying things out
+yarn keeper --dry-run  # look up real flights but send no transactions, just print what it would do
+yarn keeper --fast     # demo flights, whole lifecycle in about 4 minutes, handy for trying things out
 ```
 
 Each pass it:

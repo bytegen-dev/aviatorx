@@ -15,6 +15,9 @@ declare_id!("CjT42MZzbistQRYPxtfzibvNqx9bSgz6qC2QBxRhQUyJ");
 ///   the winning side (late = actual > scheduled).
 /// - Winners split the whole pool pro rata to their stake.
 ///
+/// - If a flight is cancelled or diverted (or there is no reliable data), the authority can cancel the
+///   market and everyone claims their full stake back.
+///
 /// Funds live in the Market PDA itself, so no token accounts are needed.
 #[program]
 pub mod aviatorx {
@@ -111,6 +114,20 @@ pub mod aviatorx {
         Ok(())
     }
 
+    /// The authority cancels a market that can't be settled normally: the flight was cancelled or
+    /// diverted, or there is no reliable arrival data. Everyone can then claim their full stake back.
+    ///
+    /// A cancelled market is stored as resolved with `actual_arr_ts == 0` (a real arrival is always
+    /// after departure, so 0 can never be a real arrival time). See `Market::is_cancelled`.
+    pub fn cancel_market(ctx: Context<CancelMarket>) -> Result<()> {
+        let market = &mut ctx.accounts.market;
+        require!(!market.resolved, AviatorError::AlreadyResolved);
+        market.resolved = true;
+        market.outcome_late = false;
+        market.actual_arr_ts = 0;
+        Ok(())
+    }
+
     /// Winners claim their share. If nobody backed the winning side,
     /// everyone is refunded their stake.
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
@@ -126,7 +143,8 @@ pub mod aviatorx {
             (market.ontime_pool, position.ontime_stake)
         };
 
-        let payout: u64 = if winning_pool == 0 {
+        // Cancelled markets and markets nobody won both refund the stake.
+        let payout: u64 = if market.is_cancelled() || winning_pool == 0 {
             position.late_stake + position.ontime_stake
         } else {
             (my_stake as u128 * total / winning_pool as u128) as u64
@@ -168,6 +186,13 @@ pub struct Market {
     pub outcome_late: bool,
     pub actual_arr_ts: i64,
     pub bump: u8,
+}
+
+impl Market {
+    /// True if the authority cancelled this market (see `cancel_market`).
+    pub fn is_cancelled(&self) -> bool {
+        self.resolved && self.actual_arr_ts == 0
+    }
 }
 
 #[account]
@@ -220,6 +245,13 @@ pub struct PlaceBet<'info> {
 
 #[derive(Accounts)]
 pub struct Resolve<'info> {
+    #[account(mut, has_one = authority @ AviatorError::Unauthorized)]
+    pub market: Account<'info, Market>,
+    pub authority: Signer<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CancelMarket<'info> {
     #[account(mut, has_one = authority @ AviatorError::Unauthorized)]
     pub market: Account<'info, Market>,
     pub authority: Signer<'info>,

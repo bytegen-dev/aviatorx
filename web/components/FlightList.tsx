@@ -5,7 +5,7 @@ import { LuExternalLink, LuLock, LuPlane, LuSearch, LuSlidersHorizontal, LuX } f
 import { FILTER_LABELS, matchesFilters, type FilterKey } from "@/lib/filters";
 import { clock, feet, relative, sol } from "@/lib/format";
 import { routeCodes, routeKm, usableRoute, type RouteMap } from "@/lib/route";
-import { phaseOf, resultFor, type LiveFlight, type MarketRow } from "@/lib/types";
+import { isDemoFlight, phaseOf, preferReal, resultFor, type LiveFlight, type MarketRow } from "@/lib/types";
 import BetHistory from "./BetHistory";
 import FlightFilters, { FILTER_ICONS } from "./FlightFilters";
 import { liveId, marketId } from "./Globe";
@@ -44,8 +44,10 @@ export default function FlightList({
   chainLoaded, chainError, liveLoaded, liveError,
 }: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const open = rows.filter((r) => phaseOf(r.market, now) === "open");
-  const closed = rows.filter((r) => phaseOf(r.market, now) !== "open").sort((a, b) => b.market.depTs - a.market.depTs);
+  // Real flights take over the lists; leftover demo flights are hidden (your own bets on them stay in "Your bets").
+  const shown = preferReal(rows.map((r) => ({ ...r, flight: r.market.flight })));
+  const open = shown.filter((r) => phaseOf(r.market, now) === "open");
+  const closed = shown.filter((r) => phaseOf(r.market, now) !== "open").sort((a, b) => b.market.depTs - a.market.depTs);
 
   const q = query.trim().toLowerCase();
   const narrowed = q.length > 0 || filters.length > 0;
@@ -60,7 +62,7 @@ export default function FlightList({
       if (!matchesFilters(f, filters, routeKm(r))) return false;
       if (!q) return true;
       const haystack = [
-        f.callsign, f.country, r?.airline,
+        f.callsign, f.country, f.registration, f.aircraftType, r?.airline,
         r?.origin?.iata, r?.origin?.city, r?.origin?.country,
         r?.destination?.iata, r?.destination?.city, r?.destination?.country,
       ]
@@ -79,6 +81,8 @@ export default function FlightList({
     const status =
       phase === "open"
         ? `Departs ${clock(m.depTs)} · ${relative(m.depTs, now)}`
+        : phase === "cancelled"
+        ? "Cancelled · refunds open"
         : phase === "resolved"
         ? `Landed ${m.outcomeLate ? "LATE" : "ON TIME"}${lost ? " · you lost" : ""}`
         : now < m.arrTs
@@ -87,7 +91,10 @@ export default function FlightList({
     return (
       <button key={id} className={`item${selectedId === id ? " selected" : ""}${lost ? " lost" : ""}`} onClick={() => onSelect(id)}>
         <div className="row between">
-          <span className="flight">{m.flight}</span>
+          <span className="row" style={{ gap: 8 }}>
+            <span className="flight">{m.flight}</span>
+            {isDemoFlight(m.flight) && <span className="demo-tag">Demo</span>}
+          </span>
           <span className="route">
             <RouteCodes from={m.origin} to={m.destination} />
           </span>
@@ -213,7 +220,7 @@ export default function FlightList({
                   ) : known === undefined ? (
                     <Skeleton w={60} h={14} />
                   ) : (
-                    <span className="dim small">{f.country}</span>
+                    <span className="dim small">{f.country || f.aircraftType || ""}</span>
                   )}
                 </div>
                 <div className="row between dim small">

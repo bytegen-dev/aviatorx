@@ -19,9 +19,46 @@
     "the winning side (late = actual > scheduled).",
     "- Winners split the whole pool pro rata to their stake.",
     "",
+    "- If a flight is cancelled or diverted (or there is no reliable data), the authority can cancel the",
+    "market and everyone claims their full stake back.",
+    "",
     "Funds live in the Market PDA itself, so no token accounts are needed."
   ],
   "instructions": [
+    {
+      "name": "cancel_market",
+      "docs": [
+        "The authority cancels a market that can't be settled normally: the flight was cancelled or",
+        "diverted, or there is no reliable arrival data. Everyone can then claim their full stake back.",
+        "",
+        "A cancelled market is stored as resolved with `actual_arr_ts == 0` (a real arrival is always",
+        "after departure, so 0 can never be a real arrival time). See `Market::is_cancelled`."
+      ],
+      "discriminator": [
+        205,
+        121,
+        84,
+        210,
+        222,
+        71,
+        150,
+        11
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": []
+    },
     {
       "name": "claim",
       "docs": [

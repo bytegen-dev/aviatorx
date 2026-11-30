@@ -12,6 +12,8 @@ export type LiveFlight = {
   track: number | null; // heading in degrees clockwise from north
   vRateMs: number | null; // vertical rate, m/s
   fetchedAt: number; // ms, when this position was read
+  registration?: string; // e.g. "G-EUPT" (reported by the ADS-B networks)
+  aircraftType?: string; // ICAO type code, e.g. "A320" (reported by the ADS-B networks)
 };
 
 /** A betting market stored on-chain (see programs/aviatorx). Plain numbers for easy UI use. */
@@ -38,11 +40,18 @@ export type MarketRow = { market: MarketView; position: PositionView | null };
  * open      = flight has not departed, betting is allowed
  * departed  = flight has taken off, betting is locked, waiting for the result
  * resolved  = arrival reported, winners can claim
+ * cancelled = the authority cancelled it (flight cancelled or diverted, or no data): everyone gets a refund
  */
-export type Phase = "open" | "departed" | "resolved";
+export type Phase = "open" | "departed" | "resolved" | "cancelled";
+
+/** The program stores a cancelled market as resolved with no arrival time (a real arrival is always after departure). */
+export const isCancelled = (m: MarketView) => m.resolved && m.actualArrTs === 0;
+
+/** The fictional flights the keeper creates in demo mode have codes like AX101. */
+export const isDemoFlight = (flight: string) => /^AX\d{3}$/.test(flight);
 
 export const phaseOf = (m: MarketView, nowSec: number): Phase =>
-  m.resolved ? "resolved" : nowSec < m.depTs ? "open" : "departed";
+  isCancelled(m) ? "cancelled" : m.resolved ? "resolved" : nowSec < m.depTs ? "open" : "departed";
 
 /**
  * How a user's position on a resolved market ended up.
@@ -53,6 +62,7 @@ export const phaseOf = (m: MarketView, nowSec: number): Phase =>
  */
 export function resultFor(m: MarketView, pos: PositionView | null): "won" | "lost" | "refund" | null {
   if (!m.resolved || !pos || pos.lateStake + pos.ontimeStake === 0) return null;
+  if (isCancelled(m)) return "refund"; // cancelled: everyone is refunded
   const winningPool = m.outcomeLate ? m.latePool : m.ontimePool;
   if (winningPool === 0) return "refund";
   const winningStake = m.outcomeLate ? pos.lateStake : pos.ontimeStake;
@@ -73,4 +83,9 @@ export function payoutFor(m: MarketView, pos: PositionView | null): number | nul
   const winningStake = m.outcomeLate ? pos.lateStake : pos.ontimeStake;
   const total = m.latePool + m.ontimePool;
   return Number((BigInt(winningStake) * BigInt(total)) / BigInt(winningPool));
+}
+
+/** When there are real flights, the leftover demo flights are hidden from the lists and the globe. */
+export function preferReal<T extends { flight: string }>(items: T[]): T[] {
+  return items.some((i) => !isDemoFlight(i.flight)) ? items.filter((i) => !isDemoFlight(i.flight)) : items;
 }

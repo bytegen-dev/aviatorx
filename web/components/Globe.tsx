@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { feature } from "topojson-client";
 import land from "world-atlas/land-110m.json";
 import { airport } from "@/lib/airports";
-import { phaseOf, type LiveFlight, type MarketView } from "@/lib/types";
+import { isCancelled, phaseOf, type LiveFlight, type MarketView } from "@/lib/types";
 
 /**
  * The 3D globe. Everything on it is a flight:
@@ -79,7 +79,7 @@ function marketPose(m: MarketView, nowSec: number, out: Pose): boolean {
   if (!a || !b) return false;
   const v0 = toVec(a.lat, a.lon, 1);
   const v1 = toVec(b.lat, b.lon, 1);
-  const t = THREE.MathUtils.clamp((nowSec - m.depTs) / (m.arrTs - m.depTs), 0, 1);
+  const t = isCancelled(m) ? 0 : THREE.MathUtils.clamp((nowSec - m.depTs) / (m.arrTs - m.depTs), 0, 1);
   routePoint(v0, v1, t, out.pos);
   const t0 = Math.max(0, t - 0.02);
   const t1 = Math.min(1, t0 + 0.04);
