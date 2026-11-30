@@ -64,6 +64,7 @@ It's a *parimutuel* pool: no AMM, no order book, no token accounts. Payout math 
 - **Trusted resolver.** The market authority reports the arrival time. A production version would use an oracle (Switchboard, Pyth), a multisig, or a dispute window against flight data.
 - The authority can also bet in its own markets.
 - No fees.
+- **Devnet only.** The app checks that it is talking to Solana devnet (it spots mainnet addresses straight away, and otherwise verifies the network's genesis hash) and switches wallets and betting off if not. It also disconnects a wallet that doesn't support devnet. A website cannot read which network a wallet is set to, so the connect dialog tells people to put their wallet on devnet; transactions are always built against the devnet connection regardless.
 - Rounding dust from integer division stays in the market account.
 - Market flights on the globe move by *schedule*, not by real tracking.
 - **Keys.** Any keypair used while building this is a throwaway devnet key. For a real launch, generate fresh keys (never reuse one that was ever on a dev machine or in an AI-assisted session), use a hardware wallet or multisig as the program's upgrade authority, and get an audit first.

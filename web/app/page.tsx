@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { BN } from "@coral-xyz/anchor";
 import { LuChevronUp } from "react-icons/lu";
 import { positionPda, useLiveFlights, useMarkets, useNow, useRoutes } from "@/lib/data";
+import { useNetworkStatus } from "@/lib/network";
 import { useDock } from "@/lib/useDock";
 import { clock, feet, kmh, relative, sol } from "@/lib/format";
 import { usableRoute } from "@/lib/route";
@@ -31,6 +32,7 @@ const LAMPORTS = 1_000_000_000;
 
 export default function Home() {
   const now = useNow();
+  const network = useNetworkStatus(); // devnet only
   const dock = useDock(); // sidebar resizing: drag the left edge (desktop) or the top edge (mobile)
   const { program, wallet, rows, error: chainError, loaded: chainLoaded, reload } = useMarkets();
   const { flights: sample } = useLiveFlights(); // the moving planes on the globe
@@ -106,6 +108,10 @@ export default function Home() {
 
   // ---------- on-chain actions ----------
   const run = async (label: string, fn: () => Promise<string>) => {
+    if (network === "wrong") {
+      setMsg("This site isn't connected to Solana devnet, so transactions are switched off.");
+      return;
+    }
     setBusy(true);
     setMsg(`${label}…`);
     try {
@@ -183,6 +189,12 @@ export default function Home() {
         </div>
 
       <aside className="panel">
+
+        {network === "wrong" && (
+          <div className="notice" role="alert">
+            <b>Wrong network.</b> AviatorX only works on Solana devnet, and this site isn’t connected to it right now. Wallets and betting are switched off.
+          </div>
+        )}
 
         {selectedRow ? (
           <MarketDetail

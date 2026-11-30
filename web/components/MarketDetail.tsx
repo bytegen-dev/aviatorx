@@ -155,7 +155,7 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
                 <button disabled={busy || !validAmount} onClick={() => onBet(true, betAmount)}>Bet LATE</button>
                 <button className="alt" disabled={busy || !validAmount} onClick={() => onBet(false, betAmount)}>Bet ON TIME</button>
               </div>
-              <div className="dim small">Betting closes when the flight departs ({relative(m.depTs, now).replace("in ", "in ")}).</div>
+              <div className="dim small">Betting closes when the flight departs ({relative(m.depTs, now)}). Your wallet must be set to Solana devnet.</div>
             </>
           ) : (
             <div className="notice">Connect a wallet (top right) to place a bet. You can browse everything without one.</div>

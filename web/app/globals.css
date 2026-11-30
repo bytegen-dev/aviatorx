@@ -612,3 +612,22 @@ button.cm-wallet:active:not(:disabled) { transform: scale(0.99); box-shadow: non
   padding: 2px 8px; border: 1px solid #555; border-radius: 999px; color: var(--dim);
   font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
+
+/* =====================================================
+   Devnet-only messages
+   ===================================================== */
+.toast {
+  position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 110;
+  display: flex; align-items: flex-start; gap: 10px; width: max-content; max-width: min(440px, 92vw);
+  padding: 12px 14px; background: #0a0a0a; border: 1px solid var(--fg); border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7); font-size: 13px; line-height: 1.5;
+  animation: dropIn 0.2s ease backwards;
+}
+button.toast-close {
+  flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--dim); border: none; box-shadow: none; transform: none;
+}
+button.toast-close:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); color: var(--fg); }
+.notice { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--fg); border-radius: 12px; font-size: 13px; line-height: 1.5; background: rgba(255, 255, 255, 0.05); }
+.cm-hint { margin: 14px 0 0; padding: 10px 12px; border: 1px dashed #444; border-radius: 10px; color: var(--dim); font-size: 12px; line-height: 1.5; }
+.cm-hint strong { color: var(--fg); }
