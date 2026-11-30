@@ -2,7 +2,9 @@
   "license": "MIT",
   "scripts": {
     "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
-    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
+    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check",
+    "keeper": "ts-node scripts/keeper.ts",
+    "seed": "ts-node scripts/seed-markets.ts"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1"

@@ -108,6 +108,48 @@ Use a Solana wallet (Phantom, Solflare…) set to **devnet** and get free devnet
 
 **To try the full flow:** the seed script creates flights departing in 3 minutes up to 4 hours. Bet on an open one, wait for departure to watch the UI lock, then connect as the market authority, report the arrival time, and claim.
 
+### Keep the demo alive (the keeper)
+
+The demo flights depart within hours and then betting closes, so something has to create new ones and report arrivals. `scripts/keeper.ts` does both. It uses a **throwaway devnet key** that becomes the *market authority* (it creates the markets and is the only one who can resolve them):
+
+```bash
+solana-keygen new --no-bip39-passphrase -o ~/.config/solana/aviatorx-keeper.json   # throwaway, devnet only
+solana airdrop 2 --url devnet --keypair ~/.config/solana/aviatorx-keeper.json
+
+export ANCHOR_PROVIDER_URL=https://api.devnet.solana.com
+export ANCHOR_WALLET=$HOME/.config/solana/aviatorx-keeper.json
+yarn keeper            # one pass: resolve landed flights, create new ones
+yarn keeper --watch    # keep running, one pass a minute
+yarn keeper --fast     # whole lifecycle in about 4 minutes, handy for trying things out
+```
+
+Each pass it:
+1. **Resolves** flights that have landed by reporting a *simulated* arrival time: the scheduled arrival plus a fixed offset per flight (some early, some late). The program then decides LATE or ON TIME by comparing it with the schedule, exactly as it would with real data.
+2. **Creates** new demo flights until at least six are open for betting.
+
+It refuses to run on mainnet. Set `NEXT_PUBLIC_MARKET_AUTHORITY` in `web/.env.local` to the keeper's public key, so the app only shows the keeper's markets. It needs no build step (it reads the committed IDL in `web/lib/aviatorx.json`), so it's easy to run on a schedule. For example, a GitHub Actions workflow with the keeper's key stored as the repository secret `KEEPER_KEYPAIR` (the keypair JSON):
+
+```yaml
+name: keeper
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: yarn install --frozen-lockfile
+      - run: echo "$KEEPER_KEYPAIR" > /tmp/keeper.json
+        env: { KEEPER_KEYPAIR: "${{ secrets.KEEPER_KEYPAIR }}" }
+      - run: yarn keeper
+        env:
+          ANCHOR_PROVIDER_URL: https://api.devnet.solana.com
+          ANCHOR_WALLET: /tmp/keeper.json
+```
+
 ### Try it on a local test chain (no devnet SOL needed)
 
 You can exercise the whole flow (bet, lock at departure, report arrival, claim) on a throwaway local chain:
@@ -144,6 +186,7 @@ The top-left logo is `web/public/logo.svg`, and the browser tab icon is `web/app
 programs/aviatorx/src/lib.rs   the whole Solana program (start reading here)
 tests/aviatorx.ts              program tests (late/on-time, locks, refunds)
 scripts/seed-markets.ts        creates the demo markets
+scripts/keeper.ts              keeps the demo alive: resolves landed flights, creates new ones
 web/
   app/page.tsx                 puts the globe, sidebar and wallet together
   app/api/flights/             live aircraft (OpenSky) proxy + cache
