@@ -1,0 +1,500 @@
+:root {
+  --bg: #000;
+  --fg: #fff;
+  --dim: #8a8a8a;
+  --line: #2a2a2a;
+  --cut: 10px; /* corner cut for the game look */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body), ui-monospace, monospace;
+  font-size: 15px;
+}
+
+/* ---------- full-screen layout ---------- */
+.app { position: fixed; inset: 0; display: flex; }
+.stage { position: absolute; inset: 0; }
+
+.panel {
+  position: relative;
+  margin-left: auto;
+  width: 440px;
+  max-width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px 20px 48px;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(6px);
+  border-left: 1px solid var(--line);
+}
+
+/* on desktop, keep the globe centered in the space left of the panel */
+@media (min-width: 900px) {
+  .stage { right: 440px; }
+}
+@media (max-width: 899px) {
+  .app { flex-direction: column; }
+  .stage { bottom: 55%; }
+  .panel { margin-top: auto; height: 55%; width: 100%; border-left: none; border-top: 1px solid var(--line); }
+}
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; }
+.logo { font-family: var(--font-display), sans-serif; font-size: 26px; font-weight: 400; letter-spacing: 0.04em; }
+.dim { color: var(--dim); }
+
+section { margin-top: 28px; }
+h2 {
+  font-family: var(--font-display), sans-serif;
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--dim); margin-bottom: 12px; font-weight: 400;
+}
+
+/* ---------- cards, inputs, buttons ---------- */
+.card {
+  border: 1px solid var(--line); padding: 16px; margin-bottom: 12px; cursor: pointer;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.card:hover { border-color: #666; }
+.card.selected { border-color: var(--fg); background: rgba(255, 255, 255, 0.06); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.flight { font-family: var(--font-display), sans-serif; font-size: 22px; font-weight: 400; letter-spacing: 0.04em; }
+
+input {
+  background: transparent; color: var(--fg); border: 1px solid var(--line);
+  padding: 10px 12px; font: inherit; min-width: 0; border-radius: 10px;
+}
+input:focus { outline: none; border-color: var(--fg); }
+
+button {
+  background: var(--fg); color: var(--bg);
+  border: none; border-radius: 10px;
+  padding: 10px 18px; font: inherit; font-weight: 700; font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #6b6b6b;
+  transform: translateY(0);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s;
+}
+button:hover:not(:disabled) { background: #e8e8e8; }
+button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #6b6b6b; }
+button.alt { background: #151515; color: var(--fg); box-shadow: 0 4px 0 #3a3a3a; border: 1px solid #444; }
+button.alt:hover:not(:disabled) { background: #222; }
+button.alt:active:not(:disabled) { box-shadow: 0 1px 0 #3a3a3a; }
+button:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: 0 4px 0 #333; }
+
+.bar { height: 4px; background: var(--line); margin: 12px 0; display: flex; }
+.bar > div { background: var(--fg); }
+
+.msg { margin-top: 20px; color: var(--dim); word-break: break-all; font-size: 12px; }
+
+/* wallet button, black & white, same font */
+.wallet-adapter-button {
+  background: var(--fg) !important; color: var(--bg) !important; border: none !important; border-radius: 10px !important;
+  font-family: var(--font-body), sans-serif !important; font-weight: 700 !important; font-size: 14px !important;
+  height: 40px !important; box-shadow: 0 4px 0 #6b6b6b; transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.wallet-adapter-button:hover:not([disabled]) { background: #e8e8e8 !important; }
+.wallet-adapter-button:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 #6b6b6b; }
+
+/* =====================================================
+   Flight UI: logo, list, detail, hover card
+   ===================================================== */
+
+/* fixed logo, top-left of the screen (artwork: public/logo.svg) */
+.logo-badge { position: fixed; top: 16px; left: 20px; z-index: 30; width: 64px; user-select: none; }
+.logo-badge img { display: block; width: 100%; height: auto; }
+
+.brand { font-family: var(--font-display), sans-serif; font-size: 24px; letter-spacing: 0.04em; }
+.small { font-size: 12px; }
+.help { color: var(--dim); font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+.help b { color: var(--fg); }
+
+/* list rows (override the global pressable button look) */
+button.item {
+  display: block; width: 100%; text-align: left;
+  background: rgba(255, 255, 255, 0.03); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 8px;
+  box-shadow: none; transform: none; font-weight: 400; font-size: 14px;
+}
+button.item:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); border-color: #777; color: var(--fg); }
+button.item:active:not(:disabled) { transform: none; box-shadow: none; }
+button.item.selected { border-color: var(--fg); background: rgba(255, 255, 255, 0.08); }
+button.item .row { gap: 8px; }
+.item .flight { font-size: 18px; }
+.small-flight { font-size: 15px !important; }
+.route { font-weight: 700; }
+
+.dot-open { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+
+.pill {
+  border: 1px solid #555; border-radius: 999px; padding: 3px 10px;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+}
+.pill-open { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+
+/* detail view */
+button.back {
+  background: none; color: var(--dim); box-shadow: none; transform: none;
+  border: none; padding: 0; font-size: 13px; font-weight: 500; border-radius: 0;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+button.back:hover:not(:disabled) { background: none; color: var(--fg); }
+button.back:active:not(:disabled) { transform: none; box-shadow: none; }
+
+.flight.big { font-size: 34px; }
+.routeline { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; font-family: var(--font-display), sans-serif; font-size: 22px; }
+.routebar { flex: 1; height: 2px; background: #555; }
+
+.timeline { margin: 16px 0; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kv dt { color: var(--dim); }
+.kv dd { text-align: right; }
+
+.question { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 14px 0 16px; }
+.question .q { font-family: var(--font-display), sans-serif; font-size: 20px; margin: 4px 0 8px; }
+
+.betbox { margin-top: 20px; }
+.bets { gap: 10px; margin: 12px 0; flex-wrap: nowrap; }
+.bets button { flex: 1; padding: 14px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+.locked {
+  display: flex; gap: 12px; align-items: flex-start;
+  border: 1px dashed #777; border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 8px, transparent 8px 16px);
+}
+.locked svg { flex: none; margin-top: 2px; }
+.locked.result { border-style: solid; border-color: var(--fg); }
+.notice { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--dim); line-height: 1.5; }
+.admin { border-top: 1px solid var(--line); padding-top: 14px; }
+
+.footnote { color: #555; font-size: 11px; margin-top: 32px; line-height: 1.5; }
+
+/* hover card that follows the mouse over a plane */
+.hovercard {
+  position: fixed; left: 0; top: 0; z-index: 50; width: 250px;
+  pointer-events: none;
+  background: #0a0a0a; border: 1px solid var(--fg); border-radius: 12px;
+  padding: 12px 14px; box-shadow: 0 5px 0 rgba(255, 255, 255, 0.18);
+}
+.hc-title { font-family: var(--font-display), sans-serif; font-size: 18px; }
+.hovercard dl { margin-top: 8px; }
+.hovercard .kv { padding: 4px 0; font-size: 12px; border-bottom: none; }
+.hc-hint { margin-top: 8px; color: var(--dim); font-size: 11px; }
+
+/* small underlined text links, e.g. "View source" */
+.help a { color: var(--dim); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.extlink { display: inline-flex; align-items: center; gap: 4px; vertical-align: baseline; }
+.help a:hover { color: var(--fg); }
+
+/* search box in the live traffic section */
+input.search { width: 100%; margin-bottom: 10px; }
+.count { margin-bottom: 8px; }
+
+/* airport codes with an icon between them */
+.routecodes { display: inline-flex; align-items: center; gap: 6px; }
+.routeline .routecodes { gap: 8px; }
+
+/* search box with a leading icon */
+.searchbox { position: relative; margin-bottom: 10px; }
+.searchbox svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--dim); pointer-events: none; }
+.searchbox input.search { width: 100%; margin: 0; padding-left: 36px; }
+
+/* the browser's built-in clear (x) button on the search box: keep it black & white */
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) invert(1); cursor: pointer; }
+
+/* =====================================================
+   Scrollbars (black & white, thin)
+   ===================================================== */
+html { color-scheme: dark; }
+* { scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; border: 2px solid #000; }
+::-webkit-scrollbar-thumb:hover { background: #5a5a5a; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* =====================================================
+   Skeletons: shimmering placeholders while data loads
+   ===================================================== */
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, #121212 25%, #232323 50%, #121212 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.globe-skeleton { position: absolute; inset: 0; margin: auto; width: min(62%, 62vh); aspect-ratio: 1; border-radius: 50% !important; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* =====================================================
+   Search bar filter button and chips
+   ===================================================== */
+.searchbox input.search { padding-right: 52px; }
+button.filterbtn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--dim); border: none; box-shadow: none;
+}
+button.filterbtn:hover:not(:disabled), button.filterbtn.on { background: rgba(255, 255, 255, 0.1); color: var(--fg); }
+button.filterbtn:active:not(:disabled) { transform: translateY(-50%) scale(0.94); box-shadow: none; }
+.filterbtn .badge {
+  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--fg); color: var(--bg); font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.filters { border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 6px; margin-bottom: 14px; background: rgba(255, 255, 255, 0.03); }
+.filtergroup { margin-bottom: 12px; }
+.filtertitle { font-family: var(--font-display), sans-serif; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin-bottom: 7px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips.active { margin-bottom: 14px; align-items: center; }
+.filterhint { color: #666; font-size: 11px; line-height: 1.5; margin-bottom: 8px; }
+
+button.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+  background: transparent; color: var(--fg); border: 1px solid #444; box-shadow: none; transform: none;
+  font-size: 12px; font-weight: 500;
+}
+button.chip:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+button.chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700; }
+button.chip.on:hover:not(:disabled) { background: #e8e8e8; }
+button.chip:active:not(:disabled) { transform: scale(0.96); box-shadow: none; }
+
+button.linkbtn {
+  background: none; color: var(--dim); border: none; box-shadow: none; transform: none; border-radius: 0;
+  padding: 4px 2px; font-size: 12px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
+button.linkbtn:hover:not(:disabled) { background: none; color: var(--fg); }
+button.linkbtn:active:not(:disabled) { transform: none; box-shadow: none; }
+
+/* =====================================================
+   Header: top of the sidebar on desktop, a bar across the top on mobile
+   ===================================================== */
+.topbar {
+  position: fixed; top: 0; right: 0; z-index: 25; width: 440px; height: 84px; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #000; border-left: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  .panel { padding-top: 96px; }
+}
+@media (max-width: 899px) {
+  .topbar { left: 0; width: auto; height: 56px; padding: 0 12px 0 74px; border-left: none; border-bottom: 1px solid var(--line); }
+  .tagline { display: none; }
+  .brand { font-size: 18px; }
+  .logo-badge { width: 52px; top: 12px; left: 10px; }
+  .stage { top: 56px; }
+  .panel { padding-top: 36px; } /* room for the fade at the sheet's top edge */
+  .wallet-adapter-button { height: 36px !important; font-size: 13px !important; padding: 0 12px !important; }
+}
+
+/* =====================================================
+   Resizable sidebar ("dock")
+   Desktop: drag its left edge. Mobile: bottom sheet, drag its top edge or tap the chevron.
+   Sizes live in two CSS variables that app/page.tsx sets on .app (see lib/useDock.ts).
+   ===================================================== */
+.app { --panel-w: 440px; --sheet-h: 55vh; }
+.dock { position: absolute; top: 0; right: 0; bottom: 0; width: var(--panel-w); }
+.panel { position: relative; z-index: 20; width: 100%; height: 100%; margin: 0; }
+@media (min-width: 900px) {
+  .topbar { width: var(--panel-w); }
+  .stage { right: var(--panel-w); }
+}
+
+.app.dragging { user-select: none; }
+.app.dragging, .app.dragging * { cursor: col-resize !important; }
+.app.smooth .dock { transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.app.smooth .stage { transition: right 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.app.smooth .topbar { transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* the drag handle (desktop: along the left edge) */
+.grip { position: absolute; z-index: 30; left: -6px; top: 0; bottom: 0; width: 12px; cursor: col-resize; touch-action: none; outline: none; }
+.grip::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background 0.15s; }
+.grip::after {
+  content: ""; position: absolute; left: 3px; top: 50%; width: 6px; height: 44px; transform: translateY(-50%);
+  border-radius: 3px; background: #444; transition: background 0.15s, height 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.grip:hover::before, .grip:focus-visible::before, .app.dragging .grip::before { background: rgba(255, 255, 255, 0.55); }
+.grip:hover::after, .grip:focus-visible::after, .app.dragging .grip::after { background: var(--fg); height: 60px; }
+button.sheet-toggle { display: none; }
+
+@media (max-width: 899px) {
+  .app.dragging, .app.dragging * { cursor: row-resize !important; }
+  .dock { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-h); }
+  .stage { right: 0; bottom: var(--sheet-h); }
+
+  .grip { left: 0; right: 0; top: -8px; bottom: auto; width: auto; height: 16px; cursor: row-resize; }
+  .grip::before { left: 0; right: 0; top: 7px; bottom: auto; width: auto; height: 2px; }
+  .grip::after { display: none; }
+
+  /* chevron in a circle, centred on the sheet's top border */
+  button.sheet-toggle {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; left: 50%; top: -10px; transform: translateX(-50%);
+    width: 36px; height: 36px; padding: 0; border-radius: 50%;
+    background: #000; color: var(--fg); border: 1px solid var(--fg);
+    box-shadow: 0 0 0 5px #000; /* cuts a gap in the border line around the circle */
+  }
+  button.sheet-toggle:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
+  button.sheet-toggle:active:not(:disabled) { transform: translateX(-50%) scale(0.92); box-shadow: 0 0 0 5px #000; }
+  button.sheet-toggle svg { transition: transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  button.sheet-toggle:hover svg { transform: translateY(-2px); }
+  button.sheet-toggle.open svg { transform: rotate(180deg); }
+  button.sheet-toggle.open:hover svg { transform: rotate(180deg) translateY(-2px); }
+
+  /* dark-to-transparent fade attached to the sheet's top edge: above the list (z 20), below the chevron button (z 30) */
+  .dock::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 40px; z-index: 21; pointer-events: none;
+    background: linear-gradient(to bottom, #000, rgba(0, 0, 0, 0));
+  }
+  .topbar { border-bottom: none; }
+}
+
+/* =====================================================
+   Dark-to-transparent fade under the header: the list scrolls away softly beneath it
+   ===================================================== */
+.topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 32px; pointer-events: none;
+  background: linear-gradient(to bottom, #000, rgba(0, 0, 0, 0));
+}
+
+/* =====================================================
+   Tiny twinkling stars behind the globe
+   ===================================================== */
+.stars { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.star { position: absolute; border-radius: 50%; background: #fff; opacity: 0.15; animation: twinkle 4s ease-in-out infinite; }
+.star.glow { box-shadow: 0 0 5px 1px rgba(255, 255, 255, 0.7); }
+@keyframes twinkle { 0%, 100% { opacity: 0.1; transform: scale(0.8); } 50% { opacity: 0.95; transform: scale(1.3); } }
+
+/* =====================================================
+   Micro-animations
+   ===================================================== */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); } }
+
+/* things appear softly (fill-mode "backwards" so hover transforms still work afterwards) */
+section { animation: fadeUp 0.3s ease backwards; }
+button.item, .skeleton-item { animation: fadeUp 0.35s ease backwards; }
+.filters { animation: dropIn 0.2s ease backwards; }
+.hovercard { animation: fadeIn 0.12s ease-out backwards; }
+.locked svg { animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.pill-open { animation: ping 2.2s ease-out infinite; }
+.bar > div { transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* list rows: lift on hover, route arrow slides, lock wiggles */
+button.item { transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease; }
+button.item:hover:not(:disabled) { transform: translateX(3px); }
+.routecodes svg { transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+button.item:hover .routecodes svg { transform: translateX(4px); }
+.lockico { transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+button.item:hover .lockico { animation: wiggle 0.4s ease; }
+
+/* icons inside buttons and links react to hover */
+button svg, .extlink svg, .searchbox > svg { transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), color 0.2s; }
+button.back:hover svg { transform: translateX(-3px); }
+.extlink:hover svg { transform: translate(2px, -2px); }
+.searchbox:focus-within > svg { transform: translateY(-50%) scale(1.15); color: var(--fg); }
+button.filterbtn:hover svg { transform: scale(1.12); }
+.ico { display: inline-flex; transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+button.chip:hover .ico { transform: scale(1.25) rotate(-10deg); }
+button.chip.on .ico { animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+button.chip { transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s; }
+.wallet-adapter-button-start-icon { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.wallet-adapter-button:hover .wallet-adapter-button-start-icon { transform: rotate(-10deg) scale(1.15); }
+.logo-badge img { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.logo-badge:hover img { transform: rotate(-6deg) scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .star { animation: none; opacity: 0.5; }
+}
+
+/* stagger the first rows of each list */
+button.item:nth-of-type(2), .skeleton-item:nth-of-type(2) { animation-delay: 0.08s; }
+button.item:nth-of-type(3), .skeleton-item:nth-of-type(3) { animation-delay: 0.12s; }
+button.item:nth-of-type(4), .skeleton-item:nth-of-type(4) { animation-delay: 0.16s; }
+button.item:nth-of-type(5), .skeleton-item:nth-of-type(5) { animation-delay: 0.20s; }
+button.item:nth-of-type(6), .skeleton-item:nth-of-type(6) { animation-delay: 0.24s; }
+button.item:nth-of-type(7), .skeleton-item:nth-of-type(7) { animation-delay: 0.28s; }
+button.item:nth-of-type(8), .skeleton-item:nth-of-type(8) { animation-delay: 0.32s; }
+
+/* =====================================================
+   "About this demo" button and its tooltip
+   ===================================================== */
+.footnote { margin-top: 32px; padding-bottom: 8px; }
+.tipwrap { position: relative; display: inline-block; }
+button.infobtn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px;
+  background: none; color: var(--dim); border: none; box-shadow: none; transform: none; border-radius: 0;
+  font-size: 12px; font-weight: 500;
+}
+button.infobtn:hover:not(:disabled), button.infobtn[aria-expanded="true"] { background: none; color: var(--fg); }
+button.infobtn:active:not(:disabled) { transform: none; box-shadow: none; }
+button.infobtn:hover svg { transform: rotate(-12deg) scale(1.2); }
+
+.tip {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 40;
+  width: 300px; max-width: calc(100vw - 48px);
+  background: #0a0a0a; border: 1px solid var(--fg); border-radius: 12px; padding: 12px 14px;
+  font-size: 12px; line-height: 1.55; color: #cfcfcf;
+  box-shadow: 0 5px 0 rgba(255, 255, 255, 0.18);
+  opacity: 0; visibility: hidden; transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+.tip::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; } /* keeps it open while the mouse crosses the gap */
+.tip p { margin: 0 0 8px; }
+.tip p:last-child { margin-bottom: 0; }
+.tip a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.tip-title { font-family: var(--font-display), sans-serif; font-size: 14px; color: var(--fg); margin-bottom: 6px; }
+.tipwrap:hover .tip, .tipwrap:focus-within .tip, .tip.open { opacity: 1; visibility: visible; transform: none; }
+
+/* =====================================================
+   Text selection: white highlight, black text (matches the black & white theme)
+   ===================================================== */
+::selection { background: var(--fg); color: var(--bg); text-shadow: none; }
+::-moz-selection { background: var(--fg); color: var(--bg); text-shadow: none; }
+
+/* =====================================================
+   Photos on the flight screen (aircraft and airports)
+   Black and white until you hover, which fits the theme and shows off the picture
+   ===================================================== */
+.photo { position: relative; margin: 0; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #0a0a0a; }
+.photo .fill { position: absolute; inset: 0; border-radius: 0; }
+.photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.04); filter: grayscale(1) contrast(1.05);
+  transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.4s ease;
+}
+.photo img.in { opacity: 1; transform: scale(1); }
+.photo:hover img.in { transform: scale(1.05); filter: grayscale(0) contrast(1); }
+.photo-tag {
+  position: absolute; top: 8px; left: 8px; z-index: 2; padding: 3px 9px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
+}
+.photo figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 26px 10px 8px;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; font-size: 11px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0));
+}
+.photo .cap { color: #fff; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.photo figcaption a { color: #b5b5b5; font-size: 10px; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.photo figcaption a:hover { color: #fff; text-decoration: underline; }
+.photo.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--dim); font-size: 12px; border-style: dashed; }
+.photos2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }

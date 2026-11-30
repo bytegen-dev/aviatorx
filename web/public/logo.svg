@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 150 440 260" role="img" aria-label="AviatorX logo">
+  <title>AviatorX</title>
+  <!-- globe -->
+  <circle cx="241" cy="277" r="120" fill="#ffffff"/>
+  <!-- ring: the part that passes in front of the globe is a gap cut out of it -->
+  <path d="M118 262 Q240 296 362 254 Q240 318 118 262 Z" fill="#000000"/>
+  <!-- ring: the part that sticks out on the left -->
+  <path d="M112 223 C80 226 62 240 68 256 C72 266 90 270 122 268 C95 262 80 256 82 246 C84 236 98 228 112 223 Z" fill="#ffffff"/>
+  <!-- plane -->
+  <g transform="translate(425 218) rotate(-28) scale(1.05)" fill="#aaaaaa">
+    <path d="M-40 0 L-30 -4 L30 -4 Q46 -4 48 0 Q46 4 30 4 L-30 4 Z"/>
+    <path d="M10 -4 L-12 -40 L-2 -40 L30 -4 Z"/>
+    <path d="M10 4 L-12 40 L-2 40 L30 4 Z"/>
+    <path d="M-30 -3 L-42 -16 L-36 -16 L-24 -3 Z"/>
+    <path d="M-30 3 L-42 16 L-36 16 L-24 3 Z"/>
+  </g>
+</svg>

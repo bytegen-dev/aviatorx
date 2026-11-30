@@ -1,0 +1,139 @@
+# AviatorX
+
+**A flight prediction market on Solana, on a 3D globe.**
+
+The whole idea is one question per flight:
+
+> **Will this flight land _after_ its scheduled arrival time?**
+
+You bet SOL on **LATE** or **ON TIME**. If you're right, you split the pool with the other winners. That's it.
+
+- You can browse everything **without connecting a wallet**.
+- You can only bet **before the flight departs**. Once a plane takes off, betting is locked, and the Solana program enforces that on-chain, not just the UI.
+- Real aircraft fly on the globe. Hover a plane for its details, click it to open it in the sidebar.
+
+> **Experimental.** Runs on Solana devnet with test SOL. Unaudited, so don't use it with real funds.
+
+---
+
+## How it works
+
+```
+ ┌────────────┐  hover / click  ┌────────────────────┐
+ │ 3D globe   │ ◄─────────────► │ Sidebar            │
+ │ (three.js) │                 │ list · detail · bet│
+ └─────┬──────┘                 └─────────┬──────────┘
+       │ real planes                      │ place_bet / resolve / claim
+       ▼                                  ▼
+ /api/flights ── OpenSky Network      Anchor program (Rust)
+ /api/route-info ── adsbdb            Market + Position accounts (PDAs)
+```
+
+### The Solana program (`programs/aviatorx`)
+
+| Instruction | Who | What it does |
+|---|---|---|
+| `create_market` | market authority | Opens a market for one flight: flight code, origin, destination, **scheduled departure** and **scheduled arrival**. |
+| `place_bet` | anyone | Bets SOL on LATE or ON TIME. **Rejected once the scheduled departure has passed.** |
+| `resolve` | market authority | Reports the *actual* arrival time. The program compares it with the scheduled time and decides the winner itself (late = actual > scheduled). |
+| `claim` | bettors | Winners get `stake / winning_pool × total_pool`. If nobody backed the winning side, everyone gets their stake back. |
+
+Accounts, both PDAs:
+
+- `Market` — seeds `["market", authority, market_id]`. It also holds the escrowed SOL.
+- `Position` — seeds `["position", market, user]`. One per user per market.
+
+It's a *parimutuel* pool: no AMM, no order book, no token accounts. Payout math uses `u128` intermediates and checked arithmetic.
+
+### Where the flight data comes from
+
+| Data | Source | Notes |
+|---|---|---|
+| Aircraft flying right now (positions, altitude, speed, heading) | [OpenSky Network](https://opensky-network.org) | Free, no API key. Fetched server-side in `app/api/flights`, cached for 60 s, trimmed to ~120 airliners. Planes move smoothly between updates by extrapolating along their heading. |
+| Where a live flight is going | [adsbdb](https://www.adsbdb.com) | Free, no key. Looked up when you select a plane (`app/api/route-info`). It maps a callsign to its *usual* route, and airlines reuse callsigns, so the UI only shows the route if the plane is plausibly on it. |
+| Aircraft and airport photos | [Wikipedia](https://www.wikipedia.org) | Airport photos are the lead image of the airport's article. The aircraft photo is a *representative* photo of the aircraft type (from adsbdb's type lookup), not necessarily that exact plane, and is labelled that way. Every photo links back to its source. For a photo of the exact airframe, set `PLANESPOTTERS_CONTACT` (see `web/.env.example`) to enable [Planespotters](https://www.planespotters.net/photo/api), which requires your own contact URL or email. It's off by default. |
+| Flights you can bet on | **On-chain markets** | Each market stores its own scheduled departure/arrival. |
+
+**Honest caveat:** there is no free, keyless API for airline *schedules*, so the bettable flights are **demo markets** created by `scripts/seed-markets.ts`. They use a fictional airline prefix (`AX101`, `AX202`, …) on purpose, so nobody mistakes them for real flights. Their schedules are made up. The live traffic is real; the markets are demo data. To bet on real flights you'd plug a schedule API (AviationStack, AirLabs, AeroDataBox…) into the seed script and a resolver.
+
+### Known limitations (deliberate, this is experimental)
+
+- **Trusted resolver.** The market authority reports the arrival time. A production version would use an oracle (Switchboard, Pyth), a multisig, or a dispute window against flight data.
+- The authority can also bet in its own markets.
+- No fees, no cancel/refund path for flights that never land or get cancelled.
+- Rounding dust from integer division stays in the market account.
+- Market flights on the globe move by *schedule*, not by real tracking.
+- **Keys.** Any keypair used while building this is a throwaway devnet key. For a real launch, generate fresh keys (never reuse one that was ever on a dev machine or in an AI-assisted session), use a hardware wallet or multisig as the program's upgrade authority, and get an audit first.
+
+---
+
+## Run it
+
+You need: Rust, the [Solana CLI](https://solana.com/docs/intro/installation), [Anchor 0.31](https://www.anchor-lang.com/docs/installation), Node 20+.
+
+### 1. Program: build and test
+
+```bash
+anchor build
+anchor test          # starts a local validator and runs tests/aviatorx.ts
+```
+
+### 2. Deploy to devnet and seed demo markets
+
+```bash
+solana config set --url devnet
+solana airdrop 2
+anchor deploy --provider.cluster devnet
+anchor run seed --provider.cluster devnet     # creates the demo AX flights
+```
+
+If the program ID changes, run `anchor keys sync`, rebuild, and copy `target/idl/aviatorx.json` to `web/lib/aviatorx.json`.
+
+The seed script prints your wallet address: that's the **market authority**. Put it in `web/.env.local` as `NEXT_PUBLIC_MARKET_AUTHORITY` to only show your markets.
+
+### 3. Web app
+
+```bash
+cd web
+cp .env.example .env.local   # optional
+npm install --legacy-peer-deps
+npm run dev                  # http://localhost:3000
+```
+
+Use a Solana wallet (Phantom, Solflare…) set to **devnet** and get free devnet SOL from `solana airdrop` or a faucet.
+
+> `--legacy-peer-deps` avoids a slow peer-dependency resolution in npm. `@solana/web3.js` is pinned to 1.x because Anchor needs it.
+
+**To try the full flow:** the seed script creates flights departing in 3 minutes up to 4 hours. Bet on an open one, wait for departure to watch the UI lock, then connect as the market authority, report the arrival time, and claim.
+
+### Using your own globe image
+
+The default globe is drawn from real country outlines ([world-atlas](https://github.com/topojson/world-atlas)) in black and white. To use your own image instead, drop an equirectangular (2:1) image into `web/public/` and set `NEXT_PUBLIC_GLOBE_TEXTURE=/your-file.jpg` in `web/.env.local`.
+
+### Replacing the logo
+
+The top-left logo is `web/public/logo.svg`, and the browser tab icon is `web/app/icon.svg`. Replace those files to change them; size and position are in `.logo-badge` in `web/app/globals.css`.
+
+---
+
+## Project layout
+
+```
+programs/aviatorx/src/lib.rs   the whole Solana program (start reading here)
+tests/aviatorx.ts              program tests (late/on-time, locks, refunds)
+scripts/seed-markets.ts        creates the demo markets
+web/
+  app/page.tsx                 puts the globe, sidebar and wallet together
+  app/api/flights/             live aircraft (OpenSky) proxy + cache
+  app/api/route-info/          route lookup (adsbdb) proxy + cache
+  app/api/images/              aircraft and airport photos (Wikipedia, optional Planespotters)
+  components/Globe.tsx         3D globe, planes, hover/click
+  components/FlightList.tsx    sidebar list
+  components/MarketDetail.tsx  bet / locked / result / claim views
+  components/LiveDetail.tsx    view-only detail for live aircraft
+  lib/data.ts                  reads markets from chain, polls live flights
+```
+
+## Stack
+
+Anchor 0.31 (Rust) · Next.js · react-three-fiber / three.js · Solana wallet adapter · OpenSky Network · adsbdb
