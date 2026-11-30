@@ -4,7 +4,7 @@
     "name": "aviatorx",
     "version": "0.1.0",
     "spec": "0.1.0",
-    "description": "Created with Anchor"
+    "description": "A flight prediction market on Solana: bet on whether a flight lands after its scheduled arrival"
   },
   "docs": [
     "AviatorX: a simple parimutuel flight prediction market (devnet demo).",

@@ -14,6 +14,8 @@ You bet SOL on **LATE** or **ON TIME**. If you're right, you split the pool with
 
 > **Experimental.** Runs on Solana devnet with test SOL. Unaudited, so don't use it with real funds.
 
+**Deployed on devnet:** program [`CjT42MZzbistQRYPxtfzibvNqx9bSgz6qC2QBxRhQUyJ`](https://explorer.solana.com/address/CjT42MZzbistQRYPxtfzibvNqx9bSgz6qC2QBxRhQUyJ?cluster=devnet). The demo flights are created with `scripts/seed-markets.ts` (see below).
+
 ---
 
 ## How it works
