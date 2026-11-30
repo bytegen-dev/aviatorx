@@ -106,6 +106,26 @@ Use a Solana wallet (Phantom, Solflare…) set to **devnet** and get free devnet
 
 **To try the full flow:** the seed script creates flights departing in 3 minutes up to 4 hours. Bet on an open one, wait for departure to watch the UI lock, then connect as the market authority, report the arrival time, and claim.
 
+### Try it on a local test chain (no devnet SOL needed)
+
+You can exercise the whole flow (bet, lock at departure, report arrival, claim) on a throwaway local chain:
+
+```bash
+anchor build
+solana-test-validator --reset --bpf-program CjT42MZzbistQRYPxtfzibvNqx9bSgz6qC2QBxRhQUyJ target/deploy/aviatorx.so
+
+# in a second terminal: create a throwaway key, fund it, and seed markets that depart within minutes
+solana-keygen new --no-bip39-passphrase -o /tmp/local-authority.json
+solana airdrop 20 --url http://127.0.0.1:8899 --keypair /tmp/local-authority.json
+ANCHOR_PROVIDER_URL=http://127.0.0.1:8899 ANCHOR_WALLET=/tmp/local-authority.json \
+  yarn run ts-node scripts/seed-markets.ts --fast
+
+# in a third: run the web app against the local chain
+cd web && NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8899 npm run dev
+```
+
+When the RPC endpoint is `localhost`, the wallet picker also offers a **Local Dev Wallet**. It creates a throwaway key in your browser's localStorage and tops it up from the local faucet. It refuses to run against any non-local endpoint, so it can never exist on devnet or mainnet. To act as the market authority in the UI (to use "Report"), put the seeding key's secret-key array in localStorage under `aviatorx.devWallet`. Only ever use throwaway keys for this.
+
 ### Using your own globe image
 
 The default globe is drawn from real country outlines ([world-atlas](https://github.com/topojson/world-atlas)) in black and white. To use your own image instead, drop an equirectangular (2:1) image into `web/public/` and set `NEXT_PUBLIC_GLOBE_TEXTURE=/your-file.jpg` in `web/.env.local`.
@@ -132,6 +152,7 @@ web/
   components/MarketDetail.tsx  bet / locked / result / claim views
   components/LiveDetail.tsx    view-only detail for live aircraft
   lib/data.ts                  reads markets from chain, polls live flights
+  lib/devWallet.ts             local-chain-only test wallet (never exists on devnet or mainnet)
 ```
 
 ## License

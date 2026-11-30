@@ -22,13 +22,19 @@ const DEMO_FLIGHTS: [string, string, string, number, number][] = [
   ["AX606", "LOS", "LHR", 240, 400],
 ];
 
+// `--fast` (or SEED_FAST=1) squeezes the departures into the next few minutes. Handy for trying the
+// whole flow locally: bet, watch the lock appear at departure, report the arrival, claim.
+const FAST = process.argv.includes("--fast") || process.env.SEED_FAST === "1";
+const FAST_DEPARTURES_MIN = [2, 3, 5, 8, 60, 120];
+
 (async () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
   const program = anchor.workspace.aviatorx as Program<Aviatorx>;
   const now = Math.floor(Date.now() / 1000);
 
-  for (const [flight, origin, dest, depMin, durMin] of DEMO_FLIGHTS) {
+  for (const [i, [flight, origin, dest, defaultDepMin, durMin]] of DEMO_FLIGHTS.entries()) {
+    const depMin = FAST ? FAST_DEPARTURES_MIN[i] ?? defaultDepMin : defaultDepMin;
     const dep = now + depMin * 60;
     const arr = dep + durMin * 60;
     const id = new BN(Date.now() + Math.floor(Math.random() * 1000));

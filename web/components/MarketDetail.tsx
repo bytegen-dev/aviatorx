@@ -32,7 +32,9 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
   const m = row.market;
   const phase = phaseOf(m, now);
   const [amount, setAmount] = useState("0.1");
-  const [arrival, setArrival] = useState(() => toLocalInput(Math.min(now, m.arrTs + 600)));
+  // The arrival time box follows the clock until the authority types their own value, so it's never stale.
+  const [typedArrival, setTypedArrival] = useState<string | null>(null);
+  const arrival = typedArrival ?? toLocalInput(Math.min(now, m.arrTs + 600));
 
   const o = airport(m.origin);
   const d = airport(m.destination);
@@ -41,6 +43,12 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
   const total = m.latePool + m.ontimePool;
   const latePct = total ? (m.latePool / total) * 100 : 50;
   const stake = row.position ? row.position.lateStake + row.position.ontimeStake : 0;
+  // Winners claim their share. If nobody backed the winning side, everyone is refunded instead.
+  const winningPool = m.outcomeLate ? m.latePool : m.ontimePool;
+  const myWinningStake = row.position ? (m.outcomeLate ? row.position.lateStake : row.position.ontimeStake) : 0;
+  const alreadyClaimed = !!row.position?.claimed;
+  const canClaim = m.resolved && !alreadyClaimed && (winningPool === 0 ? stake > 0 : myWinningStake > 0);
+  const lostBet = m.resolved && stake > 0 && !alreadyClaimed && !canClaim;
   const betAmount = Number(amount);
   const validAmount = Number.isFinite(betAmount) && betAmount > 0;
 
@@ -181,10 +189,13 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
               </div>
             </div>
           </div>
-          {stake > 0 && !row.position!.claimed && (
-            <button disabled={busy} onClick={onClaim} style={{ marginTop: 12 }}>Claim winnings</button>
+          {canClaim && (
+            <button disabled={busy} onClick={onClaim} style={{ marginTop: 12 }}>
+              {winningPool === 0 ? "Claim refund" : "Claim winnings"}
+            </button>
           )}
-          {row.position?.claimed && <div className="dim small" style={{ marginTop: 10 }}>You already claimed.</div>}
+          {alreadyClaimed && <div className="dim small" style={{ marginTop: 10 }}>You already claimed.</div>}
+          {lostBet && <div className="dim small" style={{ marginTop: 10 }}>This one didn’t go your way: you bet on the other side.</div>}
           {stake === 0 && connected && <div className="dim small" style={{ marginTop: 10 }}>You didn’t bet on this flight.</div>}
         </div>
       )}
@@ -194,7 +205,7 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
         <div className="betbox admin">
           <div className="dim small">Market authority: report when the flight actually landed.</div>
           <div className="row" style={{ marginTop: 8 }}>
-            <input type="datetime-local" value={arrival} onChange={(e) => setArrival(e.target.value)} style={{ flex: 1 }} />
+            <input type="datetime-local" value={arrival} onChange={(e) => setTypedArrival(e.target.value)} style={{ flex: 1 }} />
             <button disabled={busy} onClick={() => onResolve(Math.floor(new Date(arrival).getTime() / 1000))}>Report</button>
           </div>
         </div>
