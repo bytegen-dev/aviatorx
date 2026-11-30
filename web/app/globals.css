@@ -4,6 +4,7 @@
   --dim: #8a8a8a;
   --line: #2a2a2a;
   --cut: 10px; /* corner cut for the game look */
+  --danger: #ff5a5f; /* used only for losses */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -498,3 +499,110 @@ button.infobtn:hover svg { transform: rotate(-12deg) scale(1.2); }
 .photo figcaption a:hover { color: #fff; text-decoration: underline; }
 .photo.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--dim); font-size: 12px; border-style: dashed; }
 .photos2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+
+/* =====================================================
+   Danger theme: shown only when you lost a bet
+   ===================================================== */
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.lossbox {
+  display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; padding: 14px;
+  border: 1px solid var(--danger); border-radius: 12px; background: rgba(255, 90, 95, 0.09);
+  box-shadow: 0 0 0 4px rgba(255, 90, 95, 0.06);
+  animation: shake 0.45s ease backwards;
+}
+.lossbox svg { flex: none; margin-top: 2px; color: var(--danger); }
+.lossbox b { color: var(--danger); }
+.lossbox .small { color: #f0b9ba; margin-top: 2px; line-height: 1.5; }
+.pill.pill-lost { border-color: var(--danger); color: var(--danger); background: rgba(255, 90, 95, 0.1); font-weight: 700; }
+button.item.lost { border-color: rgba(255, 90, 95, 0.45); background: rgba(255, 90, 95, 0.05); }
+button.item.lost:hover:not(:disabled) { border-color: var(--danger); background: rgba(255, 90, 95, 0.09); }
+.loss-text { color: var(--danger); }
+
+/* =====================================================
+   GitHub and X links: icon-only, in a rounded holder fixed to the bottom-right corner
+   ===================================================== */
+.social {
+  position: fixed; right: 22px; bottom: 16px; z-index: 35;
+  display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88); border: 1px solid #333; backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  animation: fadeIn 0.4s ease 0.3s backwards;
+}
+.social a {
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  color: #bdbdbd;
+  transition: background 0.15s, color 0.15s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.social a:hover { background: var(--fg); color: var(--bg); transform: translateY(-2px) rotate(-6deg); }
+.social a:active { transform: scale(0.92); }
+.social a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.footnote { padding-bottom: 64px; } /* keeps the last line of the sidebar clear of the holder */
+
+/* "Your bets" history */
+.outcome { font-weight: 700; color: var(--fg); }
+.outcome.lost { color: var(--danger); }
+.net { font-weight: 700; margin-bottom: 12px; }
+
+/* =====================================================
+   Connect-a-wallet dialog (replaces the wallet library's stock one)
+   ===================================================== */
+@keyframes slideUp { from { opacity: 0; transform: translateY(24px); } }
+@keyframes cmIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+.cm-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+  animation: fadeIn 0.18s ease backwards;
+}
+.cm {
+  width: 100%; max-width: 400px; padding: 20px;
+  background: #0a0a0a; border: 1px solid #333; border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  animation: cmIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.cm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cm-head h2 { margin: 0; font-family: var(--font-display), sans-serif; font-size: 20px; font-weight: 400; letter-spacing: 0.02em; text-transform: none; color: var(--fg); }
+.cm-sub { margin: 8px 0 16px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+
+button.cm-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--dim); border: 1px solid #333; box-shadow: none; transform: none;
+}
+button.cm-close:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: var(--fg); }
+button.cm-close:hover svg { transform: rotate(90deg); }
+button.cm-close:active:not(:disabled) { transform: scale(0.92); box-shadow: none; }
+
+.cm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cm-wallet {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left;
+  background: rgba(255, 255, 255, 0.03); color: var(--fg); border: 1px solid #2a2a2a; border-radius: 12px;
+  font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+button.cm-wallet { box-shadow: none; transform: none; text-transform: none; letter-spacing: normal; font-size: 15px; }
+.cm-wallet:hover { background: rgba(255, 255, 255, 0.08); border-color: #777; transform: translateX(3px); }
+button.cm-wallet:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: var(--fg); }
+button.cm-wallet:active:not(:disabled) { transform: scale(0.99); box-shadow: none; }
+.cm-wallet:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.cm-wallet img { border-radius: 8px; flex: none; }
+.cm-avatar {
+  width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: #1c1c1c; border: 1px solid #333; font-family: var(--font-display), sans-serif; font-size: 14px;
+}
+.cm-name { flex: 1; }
+.cm-tag { font-size: 11px; font-weight: 500; color: var(--dim); }
+.cm-go { color: var(--dim); transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), color 0.15s; }
+.cm-wallet:hover .cm-go { transform: translateX(3px); color: var(--fg); }
+
+.cm-empty { color: #cfcfcf; font-size: 13px; line-height: 1.5; }
+.cm-empty strong { color: var(--fg); font-size: 14px; }
+.cm-empty p { margin: 6px 0 14px; color: var(--dim); }
+.cm-note { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; color: #777; font-size: 12px; }
+
+/* phones: the dialog becomes a sheet that slides up from the bottom */
+@media (max-width: 600px) {
+  .cm-overlay { align-items: flex-end; padding: 0; }
+  .cm { max-width: none; border-radius: 18px 18px 0 0; border-bottom: none; padding-bottom: 28px; animation: slideUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}

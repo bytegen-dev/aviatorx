@@ -5,7 +5,8 @@ import { LuExternalLink, LuLock, LuPlane, LuSearch, LuSlidersHorizontal, LuX } f
 import { FILTER_LABELS, matchesFilters, type FilterKey } from "@/lib/filters";
 import { clock, feet, relative, sol } from "@/lib/format";
 import { routeCodes, routeKm, usableRoute, type RouteMap } from "@/lib/route";
-import { phaseOf, type LiveFlight, type MarketRow } from "@/lib/types";
+import { phaseOf, resultFor, type LiveFlight, type MarketRow } from "@/lib/types";
+import BetHistory from "./BetHistory";
 import FlightFilters, { FILTER_ICONS } from "./FlightFilters";
 import { liveId, marketId } from "./Globe";
 import RouteCodes from "./RouteCodes";
@@ -13,6 +14,7 @@ import { ListSkeleton, Skeleton } from "./Skeleton";
 
 type Props = {
   rows: MarketRow[];
+  connected: boolean;
   live: LiveFlight[];
   routes: RouteMap;
   now: number;
@@ -38,7 +40,7 @@ const LIVE_LIST_LIMIT = 40;
  *  3. real aircraft in the air right now (view only, searchable and filterable)
  */
 export default function FlightList({
-  rows, live, routes, now, selectedId, onSelect, query, onQuery, filters, onFilters, searching,
+  rows, connected, live, routes, now, selectedId, onSelect, query, onQuery, filters, onFilters, searching,
   chainLoaded, chainError, liveLoaded, liveError,
 }: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -73,16 +75,17 @@ export default function FlightList({
     const m = r.market;
     const phase = phaseOf(m, now);
     const id = marketId(m);
+    const lost = resultFor(m, r.position) === "lost";
     const status =
       phase === "open"
         ? `Departs ${clock(m.depTs)} · ${relative(m.depTs, now)}`
         : phase === "resolved"
-        ? `Landed ${m.outcomeLate ? "LATE" : "ON TIME"}`
+        ? `Landed ${m.outcomeLate ? "LATE" : "ON TIME"}${lost ? " · you lost" : ""}`
         : now < m.arrTs
         ? `In the air · lands ${clock(m.arrTs)}`
         : "Awaiting result";
     return (
-      <button key={id} className={`item${selectedId === id ? " selected" : ""}`} onClick={() => onSelect(id)}>
+      <button key={id} className={`item${selectedId === id ? " selected" : ""}${lost ? " lost" : ""}`} onClick={() => onSelect(id)}>
         <div className="row between">
           <span className="flight">{m.flight}</span>
           <span className="route">
@@ -90,7 +93,7 @@ export default function FlightList({
           </span>
         </div>
         <div className="row between dim small">
-          <span className="row" style={{ gap: 6 }}>
+          <span className={`row${lost ? " loss-text" : ""}`} style={{ gap: 6 }}>
             {phase === "open" ? <span className="dot-open" /> : <LuLock size={13} className="lockico" />}
             {status}
           </span>
@@ -104,6 +107,8 @@ export default function FlightList({
 
   return (
     <>
+      <BetHistory rows={rows} now={now} connected={connected} selectedId={selectedId} onSelect={onSelect} />
+
       <section>
         <h2>Open for bets</h2>
         <p className="help">

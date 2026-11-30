@@ -19,6 +19,7 @@ import Logo from "@/components/Logo";
 import MarketDetail from "@/components/MarketDetail";
 import RouteCodes from "@/components/RouteCodes";
 import { Skeleton } from "@/components/Skeleton";
+import SocialLinks from "@/components/SocialLinks";
 import Stars from "@/components/Stars";
 
 // The globe uses WebGL, so it only renders in the browser.
@@ -205,6 +206,7 @@ export default function Home() {
         ) : (
           <FlightList
             rows={rows}
+            connected={!!wallet}
             live={flights}
             routes={routes}
             now={now}
@@ -228,6 +230,8 @@ export default function Home() {
         </div>
       </aside>
       </div>
+
+      <SocialLinks />
 
       {hoverInfo && <HoverCard key={hoveredId} info={hoverInfo} />}
     </main>

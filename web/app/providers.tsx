@@ -4,7 +4,7 @@ import { Buffer } from "buffer";
 import { useEffect, useMemo } from "react";
 import { clusterApiUrl, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { ConnectionProvider, WalletProvider, useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
+import { ConnectModalProvider } from "@/components/ConnectModal";
 import { DevWalletAdapter, isLocalRpc } from "@/lib/devWallet";
 import "@solana/wallet-adapter-react-ui/styles.css";
 
@@ -44,10 +44,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ConnectionProvider endpoint={endpoint}>
       <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>
+        <ConnectModalProvider>
           {local && <DevFaucet />}
           {children}
-        </WalletModalProvider>
+        </ConnectModalProvider>
       </WalletProvider>
     </ConnectionProvider>
   );

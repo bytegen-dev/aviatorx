@@ -4,8 +4,8 @@ import { useState } from "react";
 import { airport } from "@/lib/airports";
 import { airportPhotoQuery, useImage } from "@/lib/data";
 import { clock, relative, sol } from "@/lib/format";
-import { phaseOf, type MarketRow } from "@/lib/types";
-import { LuChevronLeft, LuLock } from "react-icons/lu";
+import { phaseOf, resultFor, type MarketRow } from "@/lib/types";
+import { LuChevronLeft, LuCircleX, LuLock } from "react-icons/lu";
 import Photo from "./Photo";
 
 type Props = {
@@ -48,7 +48,7 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
   const myWinningStake = row.position ? (m.outcomeLate ? row.position.lateStake : row.position.ontimeStake) : 0;
   const alreadyClaimed = !!row.position?.claimed;
   const canClaim = m.resolved && !alreadyClaimed && (winningPool === 0 ? stake > 0 : myWinningStake > 0);
-  const lostBet = m.resolved && stake > 0 && !alreadyClaimed && !canClaim;
+  const lostBet = resultFor(m, row.position) === "lost";
   const betAmount = Number(amount);
   const validAmount = Number.isFinite(betAmount) && betAmount > 0;
 
@@ -56,7 +56,9 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
     phase === "open"
       ? "Betting open"
       : phase === "resolved"
-      ? `Landed ${m.outcomeLate ? "late" : "on time"}`
+      ? lostBet
+        ? "You lost"
+        : `Landed ${m.outcomeLate ? "late" : "on time"}`
       : now < m.arrTs
       ? "In the air"
       : "Awaiting result";
@@ -69,7 +71,7 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
 
       <div className="row between" style={{ marginTop: 14 }}>
         <span className="flight big">{m.flight}</span>
-        <span className={`pill ${phase === "open" ? "pill-open" : ""}`}>{pill}</span>
+        <span className={`pill${phase === "open" ? " pill-open" : ""}${lostBet ? " pill-lost" : ""}`}>{pill}</span>
       </div>
       <div className="routeline">
         <span>{m.origin}</span>
@@ -195,7 +197,17 @@ export default function MarketDetail({ row, now, connected, isAuthority, busy, o
             </button>
           )}
           {alreadyClaimed && <div className="dim small" style={{ marginTop: 10 }}>You already claimed.</div>}
-          {lostBet && <div className="dim small" style={{ marginTop: 10 }}>This one didn’t go your way: you bet on the other side.</div>}
+          {lostBet && (
+            <div className="lossbox" role="status">
+              <LuCircleX size={22} aria-hidden />
+              <div>
+                <b>You lost {sol(stake)} SOL</b>
+                <div className="small">
+                  You bet {m.outcomeLate ? "ON TIME" : "LATE"}, but the flight landed {m.outcomeLate ? "LATE" : "ON TIME"}. Your stake went to the winners.
+                </div>
+              </div>
+            </div>
+          )}
           {stake === 0 && connected && <div className="dim small" style={{ marginTop: 10 }}>You didn’t bet on this flight.</div>}
         </div>
       )}
